@@ -55,22 +55,20 @@ The library uses the UTF-8 bytes of the configured string directly; it does not 
 The following is a complete `Program.cs` example:
 
 ```csharp
-using KeyGenerator;
-using KeyGenerator.Signatures;
+using DotNetLab.KeyGenerator;
+using DotNetLab.KeyGenerator.Signatures;
 
 var secret = Environment.GetEnvironmentVariable("KEYGENERATOR_SECRET") ?? throw new InvalidOperationException("Set KEYGENERATOR_SECRET before running the application.");
 var service = new KeyService(new KeyConfiguration(secret), [new Symmetric256()]);
 var now = TimeProvider.System.GetUtcNow();
-var key = new ApiKey
+var payload = new ApiKey.Definition
 {
-    Payload = new ApiKey.Definition
-    {
-        Sub = "user-123",
-        Iat = now.ToUnixTimeSeconds(),
-        Exp = now.AddHours(1).ToUnixTimeSeconds(),
-        Scopes = ["read"]
-    }
+    Sub = "user-123",
+    Iat = now.ToUnixTimeSeconds(),
+    Exp = now.AddHours(1).ToUnixTimeSeconds(),
+    Scopes = ["read"]
 };
+var key = new ApiKey { Payload = payload };
 
 var token = service.CreateToken(key);
 var parsed = service.ParseToken<ApiKey, ApiKey.Definition>(token);
@@ -125,8 +123,8 @@ if (parsed.IsSuccess)
 ### Define a custom token
 
 ```csharp
-using KeyGenerator;
-using KeyGenerator.Signatures;
+using DotNetLab.KeyGenerator;
+using DotNetLab.KeyGenerator.Signatures;
 
 public sealed record UserPayload
 {

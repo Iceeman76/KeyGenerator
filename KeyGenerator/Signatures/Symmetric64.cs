@@ -11,12 +11,8 @@ public sealed record Symmetric64 : ISignature
 
     public byte[] Generate(string input, string secret)
     {
-        var bytes = Encoding.UTF8.GetBytes(secret);
-        using var hmac = new HMACSHA256(bytes);
+        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(input));
 
-        var buffer = Encoding.UTF8.GetBytes(input);
-        var hash = hmac.ComputeHash(buffer);
-
-        return hash.Take(8).ToArray();
+        return hash[..8];
     }
 }

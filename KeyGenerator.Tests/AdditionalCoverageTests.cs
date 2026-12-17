@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using DotNetLab.KeyGenerator.Signatures;
 
@@ -6,32 +5,24 @@ namespace DotNetLab.KeyGenerator.Tests;
 
 public sealed class AdditionalCoverageTests
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private IKeyService _keyService = null!;
 
     [SetUp]
-    public void Setup()
-    {
-        _keyService = TestServiceProvider.CreateKeyService();
-    }
+    public void Setup() => _keyService = TestServiceProvider.CreateKeyService();
 
     [Test]
-    public void ParseToken_ShouldFail_WhenPayloadIsTamperedButSignatureKept()
+    public void ParseTokenShouldFailWhenPayloadIsTamperedButSignatureKept()
     {
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user1",
-                Scopes = ["read"],
-                Iat = 0,
-                Exp = 9999999999
-            }
+            Sub = "user1",
+            Scopes = ["read"],
+            Iat = 0,
+            Exp = 9999999999
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var token = _keyService.CreateToken(apiKey);
         var parts = token.Split('.');
@@ -44,11 +35,9 @@ public sealed class AdditionalCoverageTests
             Exp = 9999999999
         };
 
-        var json = JsonSerializer.Serialize(tamperedPayload, JsonOptions);
-        var newPayload = Base64Url.Encode(Encoding.UTF8.GetBytes(json));
-
-        var tampered = $"{parts[0]}.{newPayload}.{parts[2]}";
-        var result = _keyService.ParseToken<ApiKey, ApiKey.Definition>(tampered);
+        var tamperedPayloadEncoded = Base64Url.Encode(JsonSerializer.SerializeToUtf8Bytes(tamperedPayload, JsonOptions));
+        var tamperedToken = $"{parts[0]}.{tamperedPayloadEncoded}.{parts[2]}";
+        var result = _keyService.ParseToken<ApiKey, ApiKey.Definition>(tamperedToken);
 
         using (Assert.EnterMultipleScope())
         {
@@ -58,18 +47,16 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldPreserveAllFieldsAndToken_OnRoundtrip()
+    public void ParseTokenShouldPreserveAllFieldsAndTokenOnRoundTrip()
     {
-        var original = new ApiKey
+        var originalPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user123",
-                Scopes = ["read", "write", "admin"],
-                Iat = 1716750000,
-                Exp = 1716753600
-            }
+            Sub = "user123",
+            Scopes = ["read", "write", "admin"],
+            Iat = 1716750000,
+            Exp = 1716753600
         };
+        var original = new ApiKey { Payload = originalPayload };
 
         var token = _keyService.CreateToken(original);
         var result = _keyService.ParseToken<ApiKey, ApiKey.Definition>(token);
@@ -86,7 +73,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenTokenIsEmptyString()
+    public void ParseTokenShouldFailWhenTokenIsEmptyString()
     {
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>(string.Empty);
 
@@ -98,7 +85,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenTokenHasFourParts()
+    public void ParseTokenShouldFailWhenTokenHasFourParts()
     {
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>("A.B.C.D");
 
@@ -110,7 +97,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenTokenHasSinglePart()
+    public void ParseTokenShouldFailWhenTokenHasSinglePart()
     {
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>("A");
 
@@ -122,7 +109,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenHeaderIsNotValidBase64Url()
+    public void ParseTokenShouldFailWhenHeaderIsNotValidBase64Url()
     {
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>("!!!.B.C");
 
@@ -134,14 +121,14 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenSignaturePartIsNotValidBase64Url()
+    public void ParseTokenShouldFailWhenSignaturePartIsNotValidBase64Url()
     {
         var key = new StringKey { Payload = new StringKey.Definition { Value = "x" } };
         var token = _keyService.CreateToken(key);
         var parts = token.Split('.');
 
-        var bad = $"{parts[0]}.{parts[1]}.!!!";
-        var result = _keyService.ParseToken<StringKey, StringKey.Definition>(bad);
+        var tokenWithInvalidSignatureEncoding = $"{parts[0]}.{parts[1]}.!!!";
+        var result = _keyService.ParseToken<StringKey, StringKey.Definition>(tokenWithInvalidSignatureEncoding);
 
         using (Assert.EnterMultipleScope())
         {
@@ -151,7 +138,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void Base64Url_Encode_ShouldNotContainPaddingOrUnsafeChars()
+    public void Base64UrlEncodeShouldNotContainPaddingOrUnsafeChars()
     {
         for (var length = 0; length <= 10; length++)
         {
@@ -174,7 +161,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void Base64Url_Roundtrip_ShouldPreserveBytes()
+    public void Base64UrlRoundTripShouldPreserveBytes()
     {
         for (var length = 0; length <= 10; length++)
         {
@@ -193,19 +180,17 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void Verify_ShouldSucceed_WhenIatIsInFutureButExpIsAlsoInFuture()
+    public void VerifyShouldSucceedWhenIatIsInFutureButExpIsAlsoInFuture()
     {
         var now = TestClock.UtcNow;
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user1",
-                Scopes = ["read"],
-                Iat = now.AddHours(1).ToUnixTimeSeconds(),
-                Exp = now.AddHours(2).ToUnixTimeSeconds()
-            }
+            Sub = "user1",
+            Scopes = ["read"],
+            Iat = now.AddHours(1).ToUnixTimeSeconds(),
+            Exp = now.AddHours(2).ToUnixTimeSeconds()
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var result = apiKey.Verify(TestClock.Provider);
 
@@ -213,19 +198,17 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void Verify_ShouldFail_WhenExpEqualsNow()
+    public void VerifyShouldFailWhenExpEqualsNow()
     {
         var nowSeconds = TestClock.UtcNow.ToUnixTimeSeconds();
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user1",
-                Scopes = ["read"],
-                Iat = nowSeconds - 10,
-                Exp = nowSeconds
-            }
+            Sub = "user1",
+            Scopes = ["read"],
+            Iat = nowSeconds - 10,
+            Exp = nowSeconds
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var result = apiKey.Verify(TestClock.Provider);
 
@@ -237,19 +220,17 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void Verify_ShouldFail_WhenExpAndIatAreBothInPast()
+    public void VerifyShouldFailWhenExpAndIatAreBothInPast()
     {
         var timestamp = TestClock.UtcNow.AddDays(-1).ToUnixTimeSeconds();
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user1",
-                Scopes = ["read"],
-                Iat = timestamp,
-                Exp = timestamp
-            }
+            Sub = "user1",
+            Scopes = ["read"],
+            Iat = timestamp,
+            Exp = timestamp
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var result = apiKey.Verify(TestClock.Provider);
 
@@ -261,21 +242,19 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldSucceed_WhenParsedByDifferentServiceInstanceWithSameSecret()
+    public void ParseTokenShouldSucceedWhenParsedByDifferentServiceInstanceWithSameSecret()
     {
         var creator = TestServiceProvider.CreateKeyService();
         var parser = TestServiceProvider.CreateKeyService();
 
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "stateless-user",
-                Scopes = ["read"],
-                Iat = 1,
-                Exp = 9999999999
-            }
+            Sub = "stateless-user",
+            Scopes = ["read"],
+            Iat = 1,
+            Exp = 9999999999
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var token = creator.CreateToken(apiKey);
         var result = parser.ParseToken<ApiKey, ApiKey.Definition>(token);
@@ -293,21 +272,19 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenSecretDiffers()
+    public void ParseTokenShouldFailWhenSecretDiffers()
     {
         var creator = _keyService;
         var parser = new KeyService(new OtherSecretConfiguration(), [new Symmetric64(), new Symmetric256(), new Symmetric512()]);
 
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user1",
-                Scopes = ["read"],
-                Iat = 0,
-                Exp = 9999999999
-            }
+            Sub = "user1",
+            Scopes = ["read"],
+            Iat = 0,
+            Exp = 9999999999
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var token = creator.CreateToken(apiKey);
         var result = parser.ParseToken<ApiKey, ApiKey.Definition>(token);
@@ -320,11 +297,10 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenAlgIsNone()
+    public void ParseTokenShouldFailWhenAlgIsNone()
     {
         var header = new Header { Alg = "none", Typ = "API" };
-        var headerJson = JsonSerializer.Serialize(header, JsonOptions);
-        var headerEncoded = Base64Url.Encode(Encoding.UTF8.GetBytes(headerJson));
+        var headerEncoded = Base64Url.Encode(JsonSerializer.SerializeToUtf8Bytes(header, JsonOptions));
 
         var payload = new ApiKey.Definition
         {
@@ -334,8 +310,7 @@ public sealed class AdditionalCoverageTests
             Exp = 9999999999
         };
 
-        var payloadJson = JsonSerializer.Serialize(payload, JsonOptions);
-        var payloadEncoded = Base64Url.Encode(Encoding.UTF8.GetBytes(payloadJson));
+        var payloadEncoded = Base64Url.Encode(JsonSerializer.SerializeToUtf8Bytes(payload, JsonOptions));
         var token = $"{headerEncoded}.{payloadEncoded}.";
 
         var result = _keyService.ParseToken<ApiKey, ApiKey.Definition>(token);
@@ -348,7 +323,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void StringKey_ShouldRoundtrip_WithUnicodePayload()
+    public void StringKeyShouldRoundTripWithUnicodePayload()
     {
         const string value = "😀 åäö ✓ 漢字 — Unicode!";
         var key = new StringKey { Payload = new StringKey.Definition { Value = value } };
@@ -364,7 +339,7 @@ public sealed class AdditionalCoverageTests
     }
 
     [Test]
-    public void StringKey_ShouldRoundtrip_WithLargePayload()
+    public void StringKeyShouldRoundTripWithLargePayload()
     {
         var value = new string('x', 8 * 1024);
         var key = new StringKey { Payload = new StringKey.Definition { Value = value } };

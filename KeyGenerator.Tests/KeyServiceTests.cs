@@ -7,24 +7,19 @@ public sealed class KeyServiceTests
     private IKeyService _keyService = null!;
 
     [SetUp]
-    public void Setup()
-    {
-        _keyService = TestServiceProvider.CreateKeyService();
-    }
+    public void Setup() => _keyService = TestServiceProvider.CreateKeyService();
 
     [Test]
-    public void ParseToken_ShouldFail_WhenSignatureIsInvalid()
+    public void ParseTokenShouldFailWhenSignatureIsInvalid()
     {
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user1",
-                Scopes = ["admin"],
-                Iat = 100,
-                Exp = 200
-            }
+            Sub = "user1",
+            Scopes = ["admin"],
+            Iat = 100,
+            Exp = 200
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var token = _keyService.CreateToken(apiKey);
         var signatureStart = token.LastIndexOf('.') + 1;
@@ -42,7 +37,7 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void StringKey_ShouldWork()
+    public void StringKeyShouldRoundTrip()
     {
         var key = new StringKey { Payload = new StringKey.Definition { Value = "Hello World" } };
         var token = _keyService.CreateToken(key);
@@ -56,7 +51,7 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void CustomKey_Symmetric512_ShouldWork()
+    public void CustomKeySymmetric512ShouldWork()
     {
         var key = new CustomKey { Payload = "Secret Data" };
         var token = _keyService.CreateToken(key);
@@ -70,7 +65,7 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenHeadersMismatch()
+    public void ParseTokenShouldFailWhenHeadersMismatch()
     {
         var key = new StringKey { Payload = new StringKey.Definition { Value = "Hello World" } };
         var token = _keyService.CreateToken(key);
@@ -85,7 +80,7 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenTokenIsTooShort()
+    public void ParseTokenShouldFailWhenTokenIsTooShort()
     {
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>("A.B");
 
@@ -97,13 +92,13 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenPayloadIsMalformed()
+    public void ParseTokenShouldFailWhenPayloadIsMalformed()
     {
         var key = new StringKey { Payload = new StringKey.Definition { Value = "test" } };
         var token = _keyService.CreateToken(key);
 
         var parts = token.Split('.');
-        var invalidPayload = Convert.ToBase64String("invalid"u8.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var invalidPayload = Base64Url.Encode("invalid"u8.ToArray());
 
         var tamperedToken = $"{parts[0]}.{invalidPayload}.{parts[2]}";
 
@@ -117,10 +112,9 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldThrow_WhenAlgorithmIsNotSupported()
+    public void ParseTokenShouldThrowWhenAlgorithmIsNotSupported()
     {
-        var signatures = new ISignature[] { new Symmetric64() };
-        var service = new KeyService(new TestConfiguration(), signatures);
+        var service = new KeyService(new TestConfiguration(), [new Symmetric64()]);
 
         var apiKey = new ApiKey { Payload = new ApiKey.Definition { Sub = "1", Iat = 0, Exp = 0, Scopes = [] } };
         var token = _keyService.CreateToken(apiKey);
@@ -129,17 +123,16 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void CreateToken_ShouldThrow_WhenAlgorithmIsNotFound()
+    public void CreateTokenShouldThrowWhenAlgorithmIsNotFound()
     {
-        var signatures = new ISignature[] { new Symmetric64() };
-        var service = new KeyService(new TestConfiguration(), signatures);
+        var service = new KeyService(new TestConfiguration(), [new Symmetric64()]);
         var key = new ApiKey { Payload = new ApiKey.Definition { Sub = "1", Iat = 0, Exp = 0, Scopes = [] } };
 
         Assert.That(() => service.CreateToken(key), Throws.TypeOf<NotSupportedException>());
     }
 
     [Test]
-    public void StringKey_Verify_ShouldAlwaysReturnSuccess()
+    public void StringKeyVerifyShouldAlwaysReturnSuccess()
     {
         var key = new StringKey { Payload = new StringKey.Definition { Value = "test" } };
         var result = key.Verify(TimeProvider.System);
@@ -148,9 +141,9 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenHeaderIsMalformedJson()
+    public void ParseTokenShouldFailWhenHeaderIsMalformedJson()
     {
-        var malformedHeader = Convert.ToBase64String("{ \"alg\": \"HS256\""u8.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var malformedHeader = Base64Url.Encode("{ \"alg\": \"HS256\""u8.ToArray());
         var token = $"{malformedHeader}.B.C";
 
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>(token);
@@ -163,16 +156,16 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenPayloadIsMalformedJson()
+    public void ParseTokenShouldFailWhenPayloadIsMalformedJson()
     {
         var key = new StringKey { Payload = new StringKey.Definition { Value = "test" } };
         var token = _keyService.CreateToken(key);
         var parts = token.Split('.');
-        var malformedPayload = Convert.ToBase64String("{ \"invalid\": "u8.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var malformedPayload = Base64Url.Encode("{ \"invalid\": "u8.ToArray());
         var dataToSign = $"{parts[0]}.{malformedPayload}";
         var signatureAlgorithm = new Symmetric256();
         var signatureBytes = signatureAlgorithm.Generate(dataToSign, new TestConfiguration().Secret);
-        var signatureEncoded = Convert.ToBase64String(signatureBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var signatureEncoded = Base64Url.Encode(signatureBytes);
         var tamperedToken = $"{dataToSign}.{signatureEncoded}";
 
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>(tamperedToken);
@@ -185,7 +178,7 @@ public sealed class KeyServiceTests
     }
 
     [Test]
-    public void ParseToken_ShouldFail_WhenTokenIsNull()
+    public void ParseTokenShouldFailWhenTokenIsNull()
     {
         var result = _keyService.ParseToken<StringKey, StringKey.Definition>(null!);
 

@@ -5,24 +5,19 @@ public sealed class ApiKeyTests
     private IKeyService _keyService = null!;
 
     [SetUp]
-    public void Setup()
-    {
-        _keyService = TestServiceProvider.CreateKeyService();
-    }
+    public void Setup() => _keyService = TestServiceProvider.CreateKeyService();
 
     [Test]
-    public void Create_ShouldGenerateValidToken()
+    public void CreateShouldGenerateValidToken()
     {
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user123",
-                Scopes = ["read"],
-                Iat = TestClock.UtcNow.ToUnixTimeSeconds(),
-                Exp = TestClock.UtcNow.AddHours(1).ToUnixTimeSeconds()
-            }
+            Sub = "user123",
+            Scopes = ["read"],
+            Iat = TestClock.UtcNow.ToUnixTimeSeconds(),
+            Exp = TestClock.UtcNow.AddHours(1).ToUnixTimeSeconds()
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var token = _keyService.CreateToken(apiKey);
 
@@ -30,18 +25,16 @@ public sealed class ApiKeyTests
     }
 
     [Test]
-    public void Parse_ShouldReturnValidApiKey()
+    public void ParseShouldReturnValidApiKey()
     {
-        var original = new ApiKey
+        var originalPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user123",
-                Scopes = ["read"],
-                Iat = TestClock.UtcNow.ToUnixTimeSeconds(),
-                Exp = TestClock.UtcNow.AddHours(1).ToUnixTimeSeconds()
-            }
+            Sub = "user123",
+            Scopes = ["read"],
+            Iat = TestClock.UtcNow.ToUnixTimeSeconds(),
+            Exp = TestClock.UtcNow.AddHours(1).ToUnixTimeSeconds()
         };
+        var original = new ApiKey { Payload = originalPayload };
 
         var token = _keyService.CreateToken(original);
         var result = _keyService.ParseToken<ApiKey, ApiKey.Definition>(token);
@@ -54,21 +47,19 @@ public sealed class ApiKeyTests
     }
 
     [Test]
-    public void Verify_ShouldFail_WhenExpired()
+    public void VerifyShouldFailWhenExpired()
     {
         var now = TestClock.UtcNow;
         var expiredTime = now.AddHours(-1);
 
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user123",
-                Scopes = ["read"],
-                Iat = expiredTime.AddHours(-1).ToUnixTimeSeconds(),
-                Exp = expiredTime.ToUnixTimeSeconds()
-            }
+            Sub = "user123",
+            Scopes = ["read"],
+            Iat = expiredTime.AddHours(-1).ToUnixTimeSeconds(),
+            Exp = expiredTime.ToUnixTimeSeconds()
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var result = apiKey.Verify(TestClock.Provider);
 
@@ -80,21 +71,19 @@ public sealed class ApiKeyTests
     }
 
     [Test]
-    public void Verify_ShouldSucceed_WhenNotExpired()
+    public void VerifyShouldSucceedWhenNotExpired()
     {
         var now = TestClock.UtcNow;
         var validTime = now.AddHours(1);
 
-        var apiKey = new ApiKey
+        var apiKeyPayload = new ApiKey.Definition
         {
-            Payload = new ApiKey.Definition
-            {
-                Sub = "user123",
-                Scopes = ["read"],
-                Iat = now.ToUnixTimeSeconds(),
-                Exp = validTime.ToUnixTimeSeconds()
-            }
+            Sub = "user123",
+            Scopes = ["read"],
+            Iat = now.ToUnixTimeSeconds(),
+            Exp = validTime.ToUnixTimeSeconds()
         };
+        var apiKey = new ApiKey { Payload = apiKeyPayload };
 
         var result = apiKey.Verify(TestClock.Provider);
 

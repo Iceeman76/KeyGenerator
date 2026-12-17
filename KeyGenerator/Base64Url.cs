@@ -2,25 +2,18 @@ namespace DotNetLab.KeyGenerator;
 
 public static class Base64Url
 {
-    public static string Encode(byte[] bytes)
-    {
-        return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-    }
+    public static string Encode(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     public static byte[] Decode(string input)
     {
-        var output = input.Replace('-', '+').Replace('_', '/');
-
-        switch (output.Length % 4)
+        var base64 = input.Replace('-', '+').Replace('_', '/');
+        var padding = (base64.Length % 4) switch
         {
-            case 2:
-                output += "==";
-                break;
-            case 3:
-                output += "=";
-                break;
-        }
+            2 => "==",
+            3 => "=",
+            _ => string.Empty
+        };
 
-        return Convert.FromBase64String(output);
+        return Convert.FromBase64String(base64 + padding);
     }
 }

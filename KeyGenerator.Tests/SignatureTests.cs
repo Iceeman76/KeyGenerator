@@ -5,7 +5,7 @@ namespace DotNetLab.KeyGenerator.Tests;
 public sealed class SignatureTests
 {
     [Test]
-    public void Symmetric256_ShouldMatchRfc4231TestCase2()
+    public void Symmetric256ShouldMatchRfc4231TestCase2()
     {
         var signature = new Symmetric256().Generate("what do ya want for nothing?", "Jefe");
 
@@ -13,7 +13,7 @@ public sealed class SignatureTests
     }
 
     [Test]
-    public void Symmetric512_ShouldMatchRfc4231TestCase2()
+    public void Symmetric512ShouldMatchRfc4231TestCase2()
     {
         var signature = new Symmetric512().Generate("what do ya want for nothing?", "Jefe");
 
@@ -21,7 +21,7 @@ public sealed class SignatureTests
     }
 
     [Test]
-    public void Symmetric64_ShouldMatchFirstEightBytesOfRfc4231TestCase2()
+    public void Symmetric64ShouldMatchFirstEightBytesOfRfc4231TestCase2()
     {
         var signature = new Symmetric64().Generate("what do ya want for nothing?", "Jefe");
 

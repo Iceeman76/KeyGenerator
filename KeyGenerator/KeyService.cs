@@ -19,11 +19,8 @@ public sealed class KeyService(IKeyConfiguration configuration, IEnumerable<ISig
             throw new ArgumentException("Payload cannot be null.", nameof(key));
         }
 
-        var headerJson = JsonSerializer.Serialize(key.Header, Options);
-        var headerEncoded = Base64Url.Encode(Encoding.UTF8.GetBytes(headerJson));
-
-        var payloadJson = JsonSerializer.Serialize(key.Payload, Options);
-        var payloadEncoded = Base64Url.Encode(Encoding.UTF8.GetBytes(payloadJson));
+        var headerEncoded = Base64Url.Encode(JsonSerializer.SerializeToUtf8Bytes(key.Header, Options));
+        var payloadEncoded = Base64Url.Encode(JsonSerializer.SerializeToUtf8Bytes(key.Payload, Options));
 
         var dataToSign = $"{headerEncoded}.{payloadEncoded}";
         var signatureBytes = GetSignature(key.Header.Alg).Generate(dataToSign, configuration.Secret);
@@ -41,16 +38,10 @@ public sealed class KeyService(IKeyConfiguration configuration, IEnumerable<ISig
                 return "Invalid format";
             }
 
-            var parts = token.Split('.');
-
-            if (parts.Length is not 3)
+            if (token.Split('.') is not [var headerEncoded, var payloadEncoded, var signatureEncoded])
             {
                 return "Invalid token format. Expected 3 parts.";
             }
-
-            var headerEncoded = parts[0];
-            var payloadEncoded = parts[1];
-            var signatureEncoded = parts[2];
 
             var headerBytes = Base64Url.Decode(headerEncoded);
             var headerJson = Encoding.UTF8.GetString(headerBytes);
@@ -94,10 +85,6 @@ public sealed class KeyService(IKeyConfiguration configuration, IEnumerable<ISig
         }
     }
 
-    private ISignature GetSignature(string alg)
-    {
-        var signature = signatures.FirstOrDefault(s => s.Alg == alg);
-
-        return signature ?? throw new NotSupportedException($"Algorithm {alg} is not supported");
-    }
+    private ISignature GetSignature(string algorithmName) => signatures.FirstOrDefault(signature => signature.Alg == algorithmName)
+        ?? throw new NotSupportedException($"Algorithm {algorithmName} is not supported");
 }

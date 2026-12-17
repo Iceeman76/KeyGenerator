@@ -10,7 +10,7 @@ public sealed class PayloadValidationTests
     [TestCase("{\"sub\":null,\"iat\":0,\"exp\":9999999999,\"scopes\":[]}")]
     [TestCase("{\"sub\":\"user\",\"iat\":0,\"exp\":9999999999,\"scopes\":null}")]
     [TestCase("{\"sub\":\"user\",\"iat\":0,\"scopes\":[]}")]
-    public void ParseToken_ShouldRejectInvalidApiPayload(string payloadJson)
+    public void ParseTokenShouldRejectInvalidApiPayload(string payloadJson)
     {
         var token = CreateSignedToken("API", payloadJson);
         var service = TestServiceProvider.CreateKeyService();
@@ -22,7 +22,7 @@ public sealed class PayloadValidationTests
     [TestCase("null")]
     [TestCase("{}")]
     [TestCase("{\"value\":null}")]
-    public void ParseToken_ShouldRejectInvalidStringPayload(string payloadJson)
+    public void ParseTokenShouldRejectInvalidStringPayload(string payloadJson)
     {
         var token = CreateSignedToken("STRING", payloadJson);
         var service = TestServiceProvider.CreateKeyService();
@@ -32,7 +32,7 @@ public sealed class PayloadValidationTests
     }
 
     [Test]
-    public void CreateToken_ShouldRejectNullPayload()
+    public void CreateTokenShouldRejectNullPayload()
     {
         var service = TestServiceProvider.CreateKeyService();
         var key = new ApiKey();
@@ -41,7 +41,7 @@ public sealed class PayloadValidationTests
     }
 
     [Test]
-    public void ParseToken_ShouldLeaveExpiryValidationToVerify()
+    public void ParseTokenShouldLeaveExpiryValidationToVerify()
     {
         var service = TestServiceProvider.CreateKeyService();
         var key = new ApiKey { Payload = new ApiKey.Definition { Sub = "user", Iat = 0, Exp = 1, Scopes = [] } };
@@ -52,7 +52,7 @@ public sealed class PayloadValidationTests
     }
 
     [Test]
-    public void ParseToken_ShouldPropagateSignatureImplementationErrors()
+    public void ParseTokenShouldPropagateSignatureImplementationErrors()
     {
         var token = CreateSignedToken("API", "{\"sub\":\"user\",\"iat\":0,\"exp\":9999999999,\"scopes\":[]}");
         var service = new KeyService(new TestConfiguration(), [new BrokenSignature()]);

@@ -9,13 +9,5 @@ public sealed record Symmetric256 : ISignature
 
     string ISignature.Alg => AlgName;
 
-    public byte[] Generate(string input, string secret)
-    {
-        var bytes = Encoding.UTF8.GetBytes(secret);
-        using var hmac = new HMACSHA256(bytes);
-
-        var buffer = Encoding.UTF8.GetBytes(input);
-
-        return hmac.ComputeHash(buffer);
-    }
+    public byte[] Generate(string input, string secret) => HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(input));
 }
