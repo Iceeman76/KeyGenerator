@@ -4,7 +4,7 @@
 
 # KeyGenerator
 
-A small .NET 10 library for creating and parsing signed tokens with strongly typed payloads.
+A small .NET 11 library for creating and parsing signed tokens with strongly typed payloads.
 
 Tokens contain three Base64Url-encoded parts: `header.payload.signature`. HMAC protects their integrity. The payload is readable by anyone who has the token; it is **not encrypted**.
 
@@ -20,15 +20,15 @@ Tokens contain three Base64Url-encoded parts: `header.payload.signature`. HMAC p
 
 ## Build and test
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run:
+Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), then run:
 
 ```sh
-dotnet restore KeyGenerator.slnx --locked-mode
+dotnet restore KeyGenerator.slnx
 dotnet build KeyGenerator.slnx --configuration Release --no-restore --warnaserror
 dotnet test KeyGenerator.slnx --configuration Release --no-build
 ```
 
-GitHub Actions runs these checks on pushes and pull requests to `main`. NuGet lock files are committed. To intentionally update dependencies, update the package references, run `dotnet restore KeyGenerator.slnx --force-evaluate`, and commit the resulting lock files.
+GitHub Actions builds and tests the solution on pushes and pull requests to `main`.
 
 ## Use the library
 

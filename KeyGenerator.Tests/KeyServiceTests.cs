@@ -27,7 +27,10 @@ public sealed class KeyServiceTests
         };
 
         var token = _keyService.CreateToken(apiKey);
-        var tamperedToken = token[..^1] + (token[^1] == 'a' ? 'b' : 'a');
+        var signatureStart = token.LastIndexOf('.') + 1;
+        var signatureBytes = Base64Url.Decode(token[signatureStart..]);
+        signatureBytes[0] ^= 1;
+        var tamperedToken = token[..signatureStart] + Base64Url.Encode(signatureBytes);
 
         var result = _keyService.ParseToken<ApiKey, ApiKey.Definition>(tamperedToken);
 
